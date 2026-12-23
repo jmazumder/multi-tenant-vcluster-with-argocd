@@ -1,48 +1,4 @@
 apiVersion: argoproj.io/v1alpha1
-kind: AppProject
-metadata:
-  name: tenant-a
-  namespace: argocd
-spec:
-  description: Argo CD permissions scoped to tenant-a's vCluster and namespace.
-  sourceRepos:
-    - https://github.com/argoproj/argocd-example-apps.git
-    - https://github.com/jmazumder/argo-cd-apps.git
-  destinations:
-    - name: tenant-a
-      namespace: tenant-a
-  clusterResourceWhitelist: []
-  namespaceResourceWhitelist:
-    - group: apps
-      kind: Deployment
-    - group: ""
-      kind: Service
-    - group: ""
-      kind: ConfigMap
----
-apiVersion: argoproj.io/v1alpha1
-kind: AppProject
-metadata:
-  name: tenant-b
-  namespace: argocd
-spec:
-  description: Argo CD permissions scoped to tenant-b's vCluster and namespace.
-  sourceRepos:
-    - https://github.com/argoproj/argocd-example-apps.git
-    - https://github.com/jmazumder/argo-cd-apps.git
-  destinations:
-    - name: tenant-b
-      namespace: tenant-b
-  clusterResourceWhitelist: []
-  namespaceResourceWhitelist:
-    - group: apps
-      kind: Deployment
-    - group: ""
-      kind: Service
-    - group: ""
-      kind: ConfigMap
----
-apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: tenant-a-guestbook

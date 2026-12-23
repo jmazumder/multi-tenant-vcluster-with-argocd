@@ -1,9 +1,9 @@
 # Kind + vCluster + Argo CD multi-tenancy demo
 
 This local demo runs one Kind host cluster, a central Argo CD installation, and
-two vClusters. Argo CD deploys the same sample app into each vCluster using
-separate `AppProject` policies. Each project can target only its tenant's
-registered cluster and namespace.
+two vClusters. Argo CD deploys both sample apps into every registered tenant
+vCluster using per-tenant `AppProject` policies. Each project is restricted to
+its tenant cluster and the namespaces managed by the demo.
 
 ## Prerequisites
 
@@ -35,19 +35,30 @@ From this directory, run:
 
 The script creates a `multi-tenant-demo` Kind cluster and stores its admin
 kubeconfig in `.kind-kubeconfig` (ignored by Git). It installs Argo CD, creates
-the `tenant-a` and `tenant-b` vClusters, registers their API endpoints with
-Argo CD, then applies the tenant projects and applications and the
-`tenant-sample-apps` parent Application. It creates child Applications from
-the public [`argo-cd-apps`](https://github.com/jmazumder/argo-cd-apps)
-repository: `tenant-a-hello-world` deploys to tenant-a and `tenant-b-nginx`
-deploys to tenant-b. The repo source uses HTTPS, so no SSH key is needed.
+the `tenant-a` and `tenant-b` vClusters, registers them with Argo CD using the
+`tenant: "true"` cluster label, creates their scoped AppProjects, then applies
+the `tenant-sample-apps` parent Application. The two ApplicationSets from the
+public [`argo-cd-apps`](https://github.com/jmazumder/argo-cd-apps) repository
+deploy Hello World and NGINX into every registered tenant cluster.
 
-Check the applications and vClusters:
+Create future tenants using the helper so they are registered and bootstrapped
+automatically:
 
 ```sh
-kubectl --kubeconfig .kind-kubeconfig get applications -n argocd
-vcluster connect tenant-a -n tenant-a -- kubectl get deployments,services -n tenant-a
-vcluster connect tenant-b -n tenant-b -- kubectl get deployments,services -n tenant-b
+./scripts/create-tenant.sh tenant-c
+```
+
+The helper creates the vCluster, creates its restricted AppProject, and
+registers it with the tenant label. The ApplicationSets then create both apps
+in the new tenant's `hello-world` and `nginx` namespaces. Use this helper for
+new tenants; a vCluster created outside it will not be registered with Argo CD.
+
+Check the generated Applications and workloads:
+
+```sh
+kubectl --kubeconfig .kind-kubeconfig get applications,applicationsets -n argocd
+vcluster connect tenant-a -n tenant-a -- kubectl get deployments,services -A
+vcluster connect tenant-b -n tenant-b -- kubectl get deployments,services -A
 ```
 
 The applications may take a few minutes to become healthy while images are
@@ -57,7 +68,7 @@ To try the tenant-a HTTP service:
 
 ```sh
 vcluster connect tenant-a -n tenant-a -- \
-  kubectl port-forward -n tenant-a svc/hello-world 8080:80
+  kubectl port-forward -n hello-world svc/hello-world 8080:80
 curl http://localhost:8080
 ```
 

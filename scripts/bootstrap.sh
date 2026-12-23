@@ -2,6 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$SCRIPT_DIR/scripts/lib/tenant.sh"
 CLUSTER_NAME="multi-tenant-demo"
 KUBECONFIG="$SCRIPT_DIR/.kind-kubeconfig"
 ARGOCD_MANIFEST="https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml"
@@ -39,56 +40,10 @@ for tenant in tenant-a tenant-b; do
     --connect=false
 done
 
-register_tenant_cluster() {
-  local tenant="$1"
-  local tenant_kubeconfig="$2"
-  local server="https://${tenant}.${tenant}.svc.cluster.local:443"
-  local context cluster user token ca_data
-
-  vcluster connect "$tenant" \
-    --namespace "$tenant" \
-    --service-account default/argocd-manager \
-    --cluster-role cluster-admin \
-    --server "$server" \
-    --background-proxy=false \
-    --print > "$tenant_kubeconfig"
-
-  context="$(kubectl --kubeconfig "$tenant_kubeconfig" config current-context)"
-  cluster="$(kubectl --kubeconfig "$tenant_kubeconfig" config view -o json |
-    jq -er --arg context "$context" '.contexts[] | select(.name == $context) | .context.cluster')"
-  user="$(kubectl --kubeconfig "$tenant_kubeconfig" config view -o json |
-    jq -er --arg context "$context" '.contexts[] | select(.name == $context) | .context.user')"
-  token="$(kubectl --kubeconfig "$tenant_kubeconfig" config view --raw -o json |
-    jq -er --arg user "$user" '.users[] | select(.name == $user) | .user.token')"
-  ca_data="$(kubectl --kubeconfig "$tenant_kubeconfig" config view --raw -o json |
-    jq -er --arg cluster "$cluster" '.clusters[] | select(.name == $cluster) | .cluster["certificate-authority-data"]')"
-
-  jq -n \
-    --arg name "$tenant" \
-    --arg server "$server" \
-    --arg token "$token" \
-    --arg ca_data "$ca_data" \
-    '{
-      apiVersion: "v1",
-      kind: "Secret",
-      metadata: {
-        name: ($name + "-cluster"),
-        namespace: "argocd",
-        labels: {"argocd.argoproj.io/secret-type": "cluster"}
-      },
-      stringData: {
-        name: $name,
-        server: $server,
-        config: ({
-          bearerToken: $token,
-          tlsClientConfig: {insecure: false, caData: $ca_data}
-        } | tojson)
-      }
-    }' | kubectl apply -f -
-}
-
 register_tenant_cluster tenant-a "$tenant_a_kubeconfig"
 register_tenant_cluster tenant-b "$tenant_b_kubeconfig"
+apply_tenant_project tenant-a
+apply_tenant_project tenant-b
 kubectl apply -f "$SCRIPT_DIR/argocd/tenants.yaml"
 kubectl apply -f "$SCRIPT_DIR/argocd/kind-apps.yaml"
 
