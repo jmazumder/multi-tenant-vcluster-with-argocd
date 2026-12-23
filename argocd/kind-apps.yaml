@@ -1,0 +1,37 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: kind-apps
+  namespace: argocd
+spec:
+  description: Manages tenant Application definitions from the sample apps repository.
+  sourceRepos:
+    - https://github.com/jmazumder/argo-cd-apps.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: argocd
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: argoproj.io
+      kind: Application
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tenant-sample-apps
+  namespace: argocd
+spec:
+  project: kind-apps
+  source:
+    repoURL: https://github.com/jmazumder/argo-cd-apps.git
+    targetRevision: main
+    path: apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

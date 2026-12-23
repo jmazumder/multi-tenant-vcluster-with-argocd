@@ -90,6 +90,7 @@ register_tenant_cluster() {
 register_tenant_cluster tenant-a "$tenant_a_kubeconfig"
 register_tenant_cluster tenant-b "$tenant_b_kubeconfig"
 kubectl apply -f "$SCRIPT_DIR/argocd/tenants.yaml"
+kubectl apply -f "$SCRIPT_DIR/argocd/kind-apps.yaml"
 
 printf '\nDemo installed.\n'
 printf 'Kubeconfig: %s\n' "$KUBECONFIG"

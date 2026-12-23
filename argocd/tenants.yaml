@@ -7,6 +7,7 @@ spec:
   description: Argo CD permissions scoped to tenant-a's vCluster and namespace.
   sourceRepos:
     - https://github.com/argoproj/argocd-example-apps.git
+    - https://github.com/jmazumder/argo-cd-apps.git
   destinations:
     - name: tenant-a
       namespace: tenant-a
@@ -28,6 +29,7 @@ spec:
   description: Argo CD permissions scoped to tenant-b's vCluster and namespace.
   sourceRepos:
     - https://github.com/argoproj/argocd-example-apps.git
+    - https://github.com/jmazumder/argo-cd-apps.git
   destinations:
     - name: tenant-b
       namespace: tenant-b

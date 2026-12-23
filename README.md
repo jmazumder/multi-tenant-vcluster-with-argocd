@@ -36,18 +36,30 @@ From this directory, run:
 The script creates a `multi-tenant-demo` Kind cluster and stores its admin
 kubeconfig in `.kind-kubeconfig` (ignored by Git). It installs Argo CD, creates
 the `tenant-a` and `tenant-b` vClusters, registers their API endpoints with
-Argo CD, then applies the tenant projects and applications.
+Argo CD, then applies the tenant projects and applications and the
+`tenant-sample-apps` parent Application. It creates child Applications from
+the public [`argo-cd-apps`](https://github.com/jmazumder/argo-cd-apps)
+repository: `tenant-a-hello-world` deploys to tenant-a and `tenant-b-nginx`
+deploys to tenant-b. The repo source uses HTTPS, so no SSH key is needed.
 
 Check the applications and vClusters:
 
 ```sh
 kubectl --kubeconfig .kind-kubeconfig get applications -n argocd
-vcluster connect tenant-a -n tenant-a -- kubectl get deployments -n tenant-a
-vcluster connect tenant-b -n tenant-b -- kubectl get deployments -n tenant-b
+vcluster connect tenant-a -n tenant-a -- kubectl get deployments,services -n tenant-a
+vcluster connect tenant-b -n tenant-b -- kubectl get deployments,services -n tenant-b
 ```
 
 The applications may take a few minutes to become healthy while images are
 pulled.
+
+To try the tenant-a HTTP service:
+
+```sh
+vcluster connect tenant-a -n tenant-a -- \
+  kubectl port-forward -n tenant-a svc/hello-world 8080:80
+curl http://localhost:8080
+```
 
 To open the Argo CD UI, port-forward the server:
 
@@ -66,11 +78,11 @@ kubectl --kubeconfig .kind-kubeconfig -n argocd \
 
 ## Tear down
 
-This deletes the named local Kind cluster and all of its vClusters and apps:
+When you are finished testing, delete the named local Kind cluster and all of
+its vClusters and apps, and remove its generated kubeconfig:
 
 ```sh
-kind delete cluster --name multi-tenant-demo
-rm -f .kind-kubeconfig
+./scripts/destroy.sh
 ```
 
 ## What this demonstrates (and what it does not)
