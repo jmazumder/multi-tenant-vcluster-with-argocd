@@ -33,6 +33,9 @@ From this directory, run:
 ./scripts/bootstrap.sh
 ```
 
+The bootstrap script reuses the Kind cluster and tenant vClusters if they
+already exist, so it can continue after an interrupted setup.
+
 The script creates a `multi-tenant-demo` Kind cluster and stores its admin
 kubeconfig in `.kind-kubeconfig` (ignored by Git). It installs Argo CD, creates
 the `tenant-a` and `tenant-b` vClusters, registers them with Argo CD using the
@@ -40,6 +43,8 @@ the `tenant-a` and `tenant-b` vClusters, registers them with Argo CD using the
 the `tenant-sample-apps` parent Application. The two ApplicationSets from the
 public [`argo-cd-apps`](https://github.com/jmazumder/argo-cd-apps) repository
 deploy Hello World and NGINX into every registered tenant cluster.
+The Kind config maps optional ingress ports to host ports `8081` and `8444`,
+which work with rootless Podman; no ingress controller is installed by default.
 
 Create future tenants using the helper so they are registered and bootstrapped
 automatically:
